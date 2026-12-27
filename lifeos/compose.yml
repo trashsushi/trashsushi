@@ -1,0 +1,26 @@
+# Local development. Ports listen on this machine only.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: lifeos
+      POSTGRES_DB: lifeos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -U lifeos
+      interval: 3s
+      retries: 20
+  api:
+    build: api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://lifeos:${POSTGRES_PASSWORD}@db:5432/lifeos
+    depends_on:
+      db: { condition: service_healthy }
+  web:
+    build: web
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+volumes:
+  db:
